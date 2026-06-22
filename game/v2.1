@@ -1,0 +1,258 @@
+"""
+Space Adventure - Version 2.1
+Added: inventory system, item pickups, item-gated paths
+"""
+
+# ── Constants ────────────────────────────────────────────────────────────────
+VALID_CHOICES = ("A", "B") # the only acceptable answers to a scene prompt
+VALID_YN = ("Y", "N") # the only acceptable answers to the replay prompt
+
+# ── State ─────────────────────────────────────────────────────────────────────
+clue_found = False # True once the power cell schematic has been picked up
+danger_level = 0 # increments each time the player makes a risky choice
+inventory = [] # list of item name strings collected during the run
+
+
+def get_choice(prompt="Enter A or B: "):
+    """Repeatedly prompt the player until they enter A or B, then return it."""
+    while True: # loop until valid input is given
+        choice = input(prompt).strip().upper() # clean and normalize the input
+        if choice in VALID_CHOICES: # only A or B is accepted
+            return choice
+        print("Invalid input. Enter A or B.")
+
+
+def show_instructions():
+    """Print the instructions shown once at the start of the session."""
+    print("\nInstructions: Type A or B to make choices.")
+    print("Collect items to unlock new options.")
+    print("Your danger level and inventory affect your ending.")
+
+
+def show_inventory():
+    """Print the current inventory, or note that it is empty."""
+    if inventory: # list is non-empty
+        print(f"\n[Inventory: {', '.join(inventory)}]")  # join items into one line
+    else:
+        print("\n[Inventory: empty]")
+
+
+# ── Endings ───────────────────────────────────────────────────────────────────
+def ending_escape():
+    """Best ending: both repair items found, ship launches successfully."""
+    print("\n--- ENDING: ESCAPED ---")
+    print("With the power cell schematic and the bypass tool, you repaired the ship.")
+    print("You broke atmosphere and never looked back.")
+
+
+def ending_stranded():
+    """Fail ending: missing the parts needed to repair the ship."""
+    print("\n--- ENDING: STRANDED ---")
+    print("The ship needed parts you never found.")
+    print("You built a shelter and waited. The stars felt very far away.")
+
+
+def ending_captured():
+    """Fail ending: caught in the open by an alien patrol drone."""
+    print("\n--- ENDING: CAPTURED ---")
+    print("The patrol drone locked onto you in the open.")
+    print("You spent the next six months in an alien cell wondering what went wrong.")
+
+
+def ending_hero():
+    """Sacrifice ending: the signal tower is destroyed to summon rescue."""
+    print("\n--- ENDING: HERO ---")
+    print("You overloaded the signal tower. The explosion lit up the sky for miles.")
+    print("A rescue team tracked the blast. You were home within the week.")
+
+
+def ending_lost():
+    """Fail ending: swallowed by the forest after following the sounds."""
+    print("\n--- ENDING: LOST ---")
+    print("The forest swallowed the path and then swallowed you.")
+    print("Your beacon pinged once, then silence.")
+
+
+def ending_negotiate():
+    """Diplomatic ending: requires the translator device to communicate."""
+    print("\n--- ENDING: FIRST CONTACT ---")
+    print("The translator device let you communicate with the patrol.")
+    print("They weren't hostile — just territorial. They gave you a ride home.")
+
+
+# ── Scenes ────────────────────────────────────────────────────────────────────
+def scene_signal_tower():
+    """Final scene. Outcome depends on the choice made and items collected."""
+    global danger_level # updated when sabotage is chosen
+    print("\nThe alien signal tower looms ahead, broadcasting on all frequencies.")
+    show_inventory() # remind the player what they're carrying
+    print("A) Sabotage it")
+    print("B) Use it to boost your distress signal")
+    choice = get_choice()
+    if choice == "A":
+        # Sabotaging always raises danger but leads to the hero ending
+        danger_level += 1
+        ending_hero()
+    else:
+        # Using the signal to escape requires both repair items
+        if "power cell schematic" in inventory and "bypass tool" in inventory:
+            ending_escape() # has both parts -> successful escape
+        elif "power cell schematic" in inventory:
+            ending_stranded() # only one part -> not enough to repair
+        else:
+            ending_stranded() # no parts -> also stranded
+
+
+def scene_ruins():
+    """Careful search (A) yields both repair items; quick grab (B) yields one."""
+    global clue_found # set True regardless of search style
+    print("\nAlien ruins. Half-buried tech pokes out of the dust.")
+    show_inventory()
+    print("A) Dig through the debris carefully")
+    print("B) Grab what you can and move fast")
+    choice = get_choice()
+    if choice == "A":
+        print("\nYou find a power cell schematic and a partially working bypass tool.")
+        inventory.append("power cell schematic") # careful search finds both items
+        inventory.append("bypass tool")
+        clue_found = True
+        scene_signal_tower()
+    else:
+        print("\nYou grab a power cell schematic before the dust shifts and you bolt.")
+        inventory.append("power cell schematic") # fast grab only finds one item
+        clue_found = True
+        scene_signal_tower()
+
+
+def scene_patrol():
+    """
+    Alien patrol drones. If the translator was found, communication
+    is offered as an option leading directly to the negotiate ending.
+    """
+    global danger_level
+    print("\nAlien patrol drones sweep the valley in a slow grid pattern.")
+    show_inventory()
+    if "translator device" in inventory: # translator unlocks the diplomatic path
+        print("A) Use the translator to attempt communication")
+        print("B) Sneak past them")
+        choice = get_choice()
+        if choice == "A":
+            ending_negotiate() # talk it out -> peaceful ending
+            return # return early, skip the sneak logic below
+    else:
+        print("A) Sneak past them through the tall grass")
+        print("B) Find another route through the canyon")
+        choice = get_choice()
+    # This part only runs if the player sneaks (no translator) or chose B above
+    if choice == "A":
+        danger_level += 1 # sneaking adds risk either way
+        print("\nYou slip past the lead drone. Your heart doesn't slow down for an hour.")
+        scene_ruins()
+    else:
+        print("\nThe canyon adds time but keeps you out of sight.")
+        scene_ruins() # canyon route is safe, no danger added
+
+
+def scene_bunker():
+    """Optional detour that grants the translator device and ration bars."""
+    print("\nA half-buried bunker, human-made. Probably from a previous expedition.")
+    show_inventory()
+    print("A) Search inside")
+    print("B) Keep moving, no time")
+    choice = get_choice()
+    if choice == "A":
+        print("\nInside you find a translator device and some ration bars.")
+        inventory.append("translator device") # unlocks the negotiate ending later
+        inventory.append("ration bars") # flavour item, no direct mechanical effect
+        print("The rations buy you time. The translator might buy you more.")
+        scene_patrol()
+    else:
+        scene_patrol() # skip the bunker, same next scene either way
+
+
+def scene_crash_site():
+    """Player can repair immediately or search the bunker/patrol path first."""
+    print("\nThe wreckage. Your ship is in bad shape but the hull is mostly intact.")
+    show_inventory()
+    print("A) Attempt repairs now")
+    print("B) Search the surrounding area first")
+    choice = get_choice()
+    if choice == "A":
+        # Immediate repair only succeeds with both repair items
+        if "power cell schematic" in inventory and "bypass tool" in inventory:
+            ending_escape()
+        else:
+            ending_stranded() # missing at least one needed part
+    else:
+        scene_bunker() # explore further before repairing
+
+
+def scene_forest():
+    """Forest starting path. Following the sounds leads to a dead end."""
+    global danger_level
+    print("\nThe forest hums with sound. Bioluminescent plants light the ground faintly.")
+    show_inventory()
+    print("A) Follow the sounds deeper in")
+    print("B) Head toward the pale light in the distance")
+    choice = get_choice()
+    if choice == "A":
+        danger_level += 1 # risky path, leads straight to a fail
+        ending_lost()
+    else:
+        print("\nThe light leads to a ridge with a clear view back to the crash site.")
+        scene_crash_site() # safe choice continues the story
+
+
+def scene_mountains():
+    """Mountain starting path. Leads to either the patrol or the crash site."""
+    print("\nFrom the ridge, you can see the whole valley. A signal blinks far below.")
+    show_inventory()
+    print("A) Descend toward the signal in the valley")
+    print("B) Follow the ridge toward smoke on the horizon")
+    choice = get_choice()
+    if choice == "A":
+        scene_patrol() # valley leads into the patrol scene
+    else:
+        print("\nThe smoke is your own crash site. You recognize the landing strut sticking up.")
+        scene_crash_site() # ridge leads straight to the crash site
+
+
+def choice_1():
+    """Opening scene. Sets the player's starting path: mountains or forest."""
+    print("\nYou crawl out of the pod. The planet is quiet and alien.")
+    print("You need to find parts and get off this rock.")
+    print("A) Head toward the mountains")
+    print("B) Head into the forest")
+    choice = get_choice()
+    if choice == "A":
+        scene_mountains()
+    else:
+        scene_forest()
+
+
+def play_again():
+    """Ask the player whether to replay. Returns True for Y, False for N."""
+    while True:
+        choice = input("\nPlay again? (Y/N): ").strip().upper()
+        if choice in VALID_YN:
+            return choice == "Y" # True only if the player typed Y
+        print("Invalid input. Enter Y or N.")
+
+
+def main():
+    """Main game loop: shows instructions, runs the story, and handles replay."""
+    global clue_found, danger_level, inventory # all reset every new run
+    print("\nSpace Adventure v2.1")
+    show_instructions()
+    while True: # replay loop
+        # Reset per-run state before each playthrough
+        clue_found = False
+        danger_level = 0
+        inventory = [] # empty the inventory each new run
+        choice_1() # play through the story
+        if not play_again():
+            print("\nThanks for playing.")
+            break
+
+
+main()   # start the game as soon as the script is run

@@ -1,0 +1,1 @@
+Run 1 | Ending: FIRST CONTACT | Danger: 0 | Items: translator device, ration bars | Path: Start: A > Mountains: B > Crash Site: B > Bunker: A > Patrol (translator): A

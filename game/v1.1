@@ -1,0 +1,44 @@
+"""
+Space Adventure - Version 1.1
+Adds win condition and replay system
+"""
+
+
+def game_over():
+    print("\nMission Failed")  # losing ending
+
+
+def win_game():
+    print("\nMission Success")  # win message
+    print("You repaired your ship and escaped the planet.")  # win story
+
+
+def start_game():
+    print("\nSpace Adventure")  # title
+    print("You wake up on a crashed spaceship on an unknown planet.")  # intro
+    print("A) Explore the crash site")
+    print("B) Walk into the forest")
+    choice = input("Enter A or B: ").strip().upper()  # input handling
+    if choice == "A":
+        win_game()  # winning path
+    elif choice == "B":
+        game_over()  # losing path
+    else:
+        print("\nInvalid input.")  # invalid entry
+        game_over()
+
+
+def play_again():
+    choice = input("\nPlay again? (yes/no): ").strip().upper()  # replay input
+    return choice == "Y"  # returns True if replay
+
+
+def main():
+    while True:  # game loop
+        start_game()  # run game
+        if not play_again():  # check replay
+            print("\nThanks for playing.")  # exit message
+            break
+
+
+main()  # start program

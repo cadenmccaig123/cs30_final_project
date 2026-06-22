@@ -1,0 +1,201 @@
+"""
+Space Adventure - Version 2.0
+Expanded story with branching paths, 5 unique endings, and tracked variables
+"""
+
+VALID_CHOICES = ("A", "B")   # the only acceptable answers to a scene prompt
+VALID_YN = ("Y", "N")        # the only acceptable answers to the replay prompt
+clue_found = False   # True once the player has found the power cell schematic
+danger_level = 0      # increments each time the player makes a risky choice
+
+
+def get_choice(prompt="Enter A or B: "):
+    """Repeatedly prompt the player until they enter A or B, then return it."""
+    while True:                                  # loop forever until valid input
+        choice = input(prompt).strip().upper()   # remove whitespace, force uppercase
+        if choice in VALID_CHOICES:               # check against allowed answers
+            return choice                          # valid -> hand the choice back
+        print("Invalid input. Enter A or B.")     # invalid -> ask again
+
+
+def show_instructions():
+    """Print the instructions shown once at the start of the session."""
+    print("\nInstructions: Type A or B to make choices.")
+    print("Your decisions affect danger level and what clues you find.")
+
+
+# ── all different ending options ─────────────────────────────
+def ending_escape():
+    """Best ending: the player repaired the ship and escaped the planet."""
+    print("\n--- ENDING: ESCAPED ---")              # ending banner
+    print("You repaired the ship using the clue you found and launched into orbit.")
+    print("Against all odds, you made it out alive.")
+
+
+def ending_stranded():
+    """Fail ending: the ship cannot be repaired without the missing clue."""
+    print("\n--- ENDING: STRANDED ---")
+    print("The ship won't start without the missing component.")
+    print("You set up camp and hope someone picks up your distress signal.")
+
+
+def ending_captured():
+    """Fail ending: the player was caught by the alien patrol."""
+    print("\n--- ENDING: CAPTURED ---")
+    print("The alien patrol caught you in the open.")
+    print("Your adventure ends in a holding cell deep underground.")
+
+
+def ending_hero():
+    """Sacrifice ending: the player destroys the signal tower."""
+    print("\n--- ENDING: HERO ---")
+    print("You destroyed the alien signal tower, buying time for a rescue ship.")
+    print("Three days later, you were extracted. They called you a hero.")
+
+
+def ending_lost():
+    """Fail ending: the player wanders into the forest and is never found."""
+    print("\n--- ENDING: LOST ---")
+    print("The storm rolled in and swallowed the path behind you.")
+    print("You wandered for days. The planet claimed you quietly.")
+
+
+# ── all scene options ────────────────────────────────────────────────────────────────────
+def scene_signal_tower():
+    """Final scene. Outcome depends on the choice and whether clue_found is True."""
+    global danger_level                          # we modify the module-level counter
+    print("\nYou reach a towering alien structure humming with energy.")
+    print("A) Sabotage it")
+    print("B) Use it to boost your distress signal")
+    choice = get_choice()                        # get validated A/B input
+    if choice == "A":
+        # Sabotaging always raises danger but leads to the hero ending
+        danger_level += 1                        # record the extra risk taken
+        ending_hero()                            # branch straight to the hero ending
+    else:
+        # Using the signal requires the clue to succeed in escaping
+        if clue_found:                            # clue was picked up earlier in scene_ruins
+            ending_escape()                       # have the part -> successful escape
+        else:
+            ending_stranded()                     # missing the part -> stuck on the planet
+
+
+def scene_ruins():
+    """Searching the ruins can find the clue, but risks raising danger_level."""
+    global clue_found, danger_level              # both flags get updated in this scene
+    print("\nCrumbling alien ruins stretch out before you.")
+    print("A) Search for useful tech")
+    print("B) Move through quickly")
+    choice = get_choice()
+    if choice == "A":
+        # Searching finds the clue needed for the escape ending
+        print("\nYou find a power cell schematic. This could help repair the ship.")
+        clue_found = True                        # mark the clue as collected
+        scene_signal_tower()                     # continue to the final scene
+    else:
+        # Moving quickly raises danger; too much danger means capture
+        danger_level += 1                        # rushing through is risky
+        if danger_level >= 2:                    # two risky choices in a row -> caught
+            ending_captured()
+        else:
+            scene_signal_tower()                 # still safe enough, continue the story
+
+
+def scene_patrol():
+    """Player must avoid alien patrol drones. Sneaking raises danger level."""
+    global danger_level
+    print("\nYou spot alien patrol drones sweeping the valley below.")
+    print("A) Sneak past them through the tall grass")
+    print("B) Find another route through the canyon")
+    choice = get_choice()
+    if choice == "A":
+        danger_level += 1                        # sneaking is risky, add to danger total
+        print("\nYou slip past the drones, but one nearly spots you. Close call.")
+        scene_ruins()                            # continue regardless of the close call
+    else:
+        print("\nThe canyon is longer but safer.")
+        scene_ruins()                            # safer choice, same next scene
+
+
+def scene_crash_site():
+    """Player can try to repair immediately or search the patrol/ruins path first."""
+    print("\nYou return to the crash site. The ship is badly damaged.")
+    print("A) Attempt repairs now with what you have")
+    print("B) Search the area for parts first")
+    choice = get_choice()
+    if choice == "A":
+        # Immediate repair only succeeds if the clue was already found
+        if clue_found:                            # already has the missing part
+            ending_escape()
+        else:
+            ending_stranded()                     # tries to repair without the part
+    else:
+        scene_patrol()                            # go look for parts via the patrol scene
+
+
+def scene_forest():
+    """Forest starting path. Following the sounds leads to a dead end."""
+    global danger_level
+    print("\nThe forest is dense and dark. Strange sounds echo around you.")
+    print("A) Follow the sounds")
+    print("B) Head toward the light in the distance")
+    choice = get_choice()
+    if choice == "A":
+        danger_level += 1                        # following sounds is the risky option
+        ending_lost()                            # dead end -> game over immediately
+    else:
+        print("\nThe light leads you to a clearing with a clear view of the crash site.")
+        scene_crash_site()                       # safer choice continues the adventure
+
+
+def scene_mountains():
+    """Mountain starting path. Leads to either the patrol or the crash site."""
+    print("\nThe mountain path is steep but gives you a view of the whole region.")
+    print("A) Descend toward the valley signal")
+    print("B) Follow the ridge toward smoke in the distance")
+    choice = get_choice()
+    if choice == "A":
+        scene_patrol()                           # valley route runs into the patrol
+    else:
+        print("\nThe smoke is from your own crash site. You recognize the wreckage.")
+        scene_crash_site()                       # ridge route leads straight back to the ship
+
+
+def choice_1():
+    """Opening scene. Sets the player's starting path: mountains or forest."""
+    print("\nYour pod has crashed. You need to find a way off this planet.")
+    print("Two paths lead away from the wreckage.")
+    print("A) Mountains")
+    print("B) Forest")
+    choice = get_choice()
+    if choice == "A":
+        scene_mountains()                        # branch into the mountain storyline
+    else:
+        scene_forest()                           # branch into the forest storyline
+
+
+def play_again():
+    """Ask the player whether to replay. Returns True for Y, False for N."""
+    while True:                                   # loop until a valid Y/N is entered
+        choice = input("\nPlay again? (Y/N): ").strip().upper()
+        if choice in VALID_YN:
+            return choice == "Y"                  # convert the letter into a boolean
+        print("Invalid input. Enter Y or N.")
+
+
+def main():
+    """Main game loop: shows instructions, runs the story, and handles replay."""
+    global clue_found, danger_level               # reset these each time a run starts
+    print("\nSpace Adventure v2.0")
+    show_instructions()                           # explain the controls once
+    while True:                                    # outer loop allows replaying the game
+        # Reset per-run state before each playthrough
+        clue_found = False                         # no clue collected yet this run
+        danger_level = 0                            # start each run with zero risk taken
+        choice_1()                                  # play through the story from the start
+        if not play_again():                        # ask whether to start another run
+            print("\nThanks for playing.")
+            break                                    # exit the outer loop and end the program
+
+
+main()   # start the game as soon as the script is run

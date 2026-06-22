@@ -1,0 +1,30 @@
+"""
+Space Adventure - Version 1.0
+Basic prototype of the game
+"""
+
+
+def game_over():
+    print("\nYou failed your mission.")
+
+
+def start_game():
+    print("\nSpace Adventure")
+    print("You wake up on a crashed spaceship on an unknown planet.")
+    print("A) Go left")
+    print("B) Go right")
+    choice = input("Enter A or B: ").strip().upper()
+    if choice == "A":
+        print("\nYou find something strange in the distance.")
+    elif choice == "B":
+        game_over()
+    else:
+        print("\nInvalid input.")
+        game_over()
+
+
+def main():
+    start_game()
+
+
+main()

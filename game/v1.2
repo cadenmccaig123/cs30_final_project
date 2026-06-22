@@ -1,0 +1,80 @@
+"""
+Space Adventure - Version 1.2
+Full playable game with 3 decision points and replay system
+"""
+
+
+VALID_CHOICES = ("A", "B")  # allowed inputs for all decisions
+
+
+def show_instructions():
+    print("\nInstructions: Type A or B to make choices.")  # how to play
+
+
+def get_choice():
+    while True:  # keeps asking until valid input is given
+        choice = input("Enter A or B: ").strip().upper()  # player input
+        if choice in VALID_CHOICES:
+            return choice  # valid input accepted
+        print("Invalid input")  # error message for wrong input
+
+
+def game_over(message):
+    print("\nMission Failed")  # lose screen title
+    print(message)  # specific reason for failure
+
+
+def win_game():
+    print("\nMission Success")  # win screen title
+    print("You repaired your ship and escaped the planet.")  # win message
+
+
+def choice_3():
+    print("\nYou find a strange structure.")  # third scene
+    print("A) Enter it")
+    print("B) Walk around it")
+    choice = get_choice()  # get decision
+    if choice == "A":
+        win_game()  # winning path
+    else:
+        game_over("You got lost in the wilderness.")  # losing path
+
+
+def choice_2():
+    print("\nYou detect a signal.")  # second scene
+    print("A) Investigate it")
+    print("B) Ignore it")
+    choice = get_choice()  # get decision
+    if choice == "A":
+        choice_3()  # continue story
+    else:
+        game_over("You ran out of supplies.")  # lose path
+
+
+def choice_1():
+    print("\nTwo paths appear ahead.")  # first scene
+    print("A) Mountains")
+    print("B) Forest")
+    choice = get_choice()  # get decision
+    if choice == "A":
+        choice_2()  # continue story
+    else:
+        game_over("A creature attacked you.")  # lose path
+
+
+def play_again():
+    choice = input("\nPlay again? (Y/N): ").strip().upper()  # replay input
+    return choice == "Y"  # returns True if replay selected
+
+
+def main():
+    print("\nSpace Adventure")  # game title
+    show_instructions()  # show controls
+    while True:  # game loop for replay system
+        choice_1()  # start game flow
+        if not play_again():  # check if player wants to restart
+            print("\nThanks for playing.")  # exit message
+            break
+
+
+main()  # program entry point
