@@ -1,5 +1,5 @@
 """
-Space Adventure - Version 3.2
+Space Adventure - Version 3.1
 Final release. Full documentation pass, finalized comments.
 """
 
@@ -7,8 +7,10 @@ import random # used for random event selection and the patrol sneak chance
 import os # used to check if a previous log file already exists on disk
 
 
+VALID_CHOICES = ("A", "B")
 VALID_YN = ("Y", "N")
 LOG_FILE = "run_log.txt" # external file: one line per completed run
+
 
 # events — one fires per run at a randomly selected scene
 RANDOM_EVENTS = [
